@@ -1,19 +1,13 @@
 --!strict
 --[=[
-	@module Data.Networking
-	Tiny RemoteEvent / RemoteFunction broker for the DataService.
+	Tiny RemoteEvent / RemoteFunction broker for the DataService. The server
+	creates a _FireCrackData folder under ReplicatedStorage holding:
 
-	The server creates a `Folder` (`_FireCrackData`) under
-	`ReplicatedStorage` containing:
-
-	  * `Replicate` - `RemoteEvent`, server → client snapshot + mutation
-	    actions (see `Data.Utils.Action`).
-	  * `Fetch`     - `RemoteFunction`, client → server pull (used by
-	    `Client:fetch(path)`).
+		Replicate - RemoteEvent, server -> client snapshot + mutations
+		Fetch     - RemoteFunction, client -> server pull (Client:fetch)
 
 	Both sides resolve the same instances by name; the client uses
-	`WaitForChild` so it is safe to call before the server has finished
-	`StarterPlayer.CharacterAdded` setup.
+	WaitForChild, so it's safe to call before the server has set them up.
 ]=]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -39,10 +33,7 @@ local function ensureChild<T>(parent: Instance, name: string, className: string)
 	return created :: any
 end
 
---[=[
-	Creates the network plumbing. Server-only.
-	Returns `(replicateEvent, fetchFunction)`.
-]=]
+-- Create the plumbing (server-only). Returns (replicateEvent, fetchFunction).
 function Networking.buildServer(): (RemoteEvent, RemoteFunction)
 	assert(RunService:IsServer(), "Networking.buildServer can only run on the server")
 
@@ -52,10 +43,8 @@ function Networking.buildServer(): (RemoteEvent, RemoteFunction)
 	return event, fn
 end
 
---[=[
-	Resolves the plumbing on the client (yields until it exists).
-	Returns `(replicateEvent, fetchFunction)`.
-]=]
+-- Resolve the plumbing on the client, yielding until it exists. Returns
+-- (replicateEvent, fetchFunction).
 function Networking.buildClient(): (RemoteEvent, RemoteFunction)
 	assert(RunService:IsClient(), "Networking.buildClient can only run on the client")
 

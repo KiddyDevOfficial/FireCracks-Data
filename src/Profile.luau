@@ -1,26 +1,19 @@
 --!strict
 --[=[
-	@module Data.Profile
-	Persistence adapter that backs the framework DataService with MadStudio's
-	[ProfileStore](https://github.com/MadStudioRoblox/ProfileStore) (vendored
-	beside this file as `ProfileStore.luau`).
+	Persistence adapter that backs the DataService with the vendored
+	ProfileStore (sitting beside this file). Data.Server only touches a tiny
+	surface, so this maps it onto ProfileStore sessions:
 
-	`Data.Server` only ever touches a tiny persistence surface, so this module
-	maps that surface onto ProfileStore sessions and the rest of the data layer
-	(`Server` / `Client` / `Data` / `Networking` / `Adapters`) is unchanged:
+		openStore(name, useMock, template) -> Store
+		load(store, key, template, mode, dontSave?, cancel?) -> Profile?
+		removeKey(store, key)
+		sendMessage(store, key, message) -> boolean
 
-	  * `Profile.openStore(name, useMock, template) -> Store`
-	  * `Profile.load(store, key, template, mode, dontSave?, cancel?) -> Profile?`
-	  * `Profile.removeKey(store, key)`
-	  * `Profile.sendMessage(store, key, message) -> boolean`
-
-	Each returned profile exposes the same members the old hand-rolled wrapper
-	did - `Data`, `OnSessionEnd` (a framework `Signal`), `:AddUserId`,
-	`:Reconcile`, `:EndSession` - plus `:setMessageHandler` so the server can
-	bridge ProfileStore's cross-server message queue to `addGlobalCallback`.
-
-	ProfileStore handles session locking, periodic auto-save, reconciliation
-	against the template, and the `BindToClose` flush for us.
+	Each profile exposes Data, OnSessionEnd (a framework Signal), :AddUserId,
+	:Reconcile, :EndSession, plus :setMessageHandler so the server can bridge
+	ProfileStore's cross-server message queue to addGlobalCallback.
+	ProfileStore handles session locking, auto-save, template reconcile, and
+	the BindToClose flush.
 ]=]
 
 local RunService = game:GetService("RunService")
@@ -70,10 +63,10 @@ local function deepCopy(value: any): any
 	return copy
 end
 
--- `ProfileStore.Mock` mirrors every store method against an in-memory
--- DataStore, which is what we want when `useMock` is set (Studio with API
--- services disabled). Note its `StartSessionAsync` ignores the params table,
--- but mock sessions never conflict so the `Cancel` guard is real-store only.
+-- ProfileStore.Mock mirrors every store method against an in-memory DataStore
+-- - what we want when useMock is set (Studio with API access off). Its
+-- StartSessionAsync ignores params, but mock sessions never conflict so the
+-- Cancel guard is real-store only.
 local function realmOf(store: Store): any
 	return if store._useMock then store._ps.Mock else store._ps
 end
@@ -102,10 +95,8 @@ local function wrap(psProfile: any, isView: boolean, template: any): Profile
 	return self
 end
 
---[=[
-	Builds a ProfileStore for `name`. The template is bound at store-creation
-	time because ProfileStore reconciles `Profile.Data` against it.
-]=]
+-- Build a ProfileStore for `name`. The template binds here because
+-- ProfileStore reconciles Profile.Data against it.
 function Profile.openStore(name: string, useMock: boolean, template: any): Store
 	assert(RunService:IsServer(), "DataService.Profile can only open a store on the server")
 	assert(type(template) == "table", "DataService.Profile.openStore: template table is required")
@@ -116,16 +107,11 @@ function Profile.openStore(name: string, useMock: boolean, template: any): Store
 	}
 end
 
---[=[
-	Starts a ProfileStore session (`mode == "session"`) or loads a read-only
-	snapshot (`mode == "view"`).
-
-	  * Session mode returns `nil` only when the session could not be started
-	    (e.g. the `cancel` guard fired because the player already left).
-	  * View mode never blocks another server and never saves; if the key has
-	    no saved data yet it hands back an in-memory, template-shaped snapshot
-	    so callers still get a usable (but non-persistent) `Data` table.
-]=]
+-- Start a ProfileStore session (mode "session") or load a read-only snapshot
+-- (mode "view"). Session mode returns nil only when the session couldn't
+-- start (e.g. the cancel guard fired because the player left). View mode
+-- never blocks another server and never saves; with no saved data yet it
+-- hands back an in-memory, template-shaped snapshot.
 function Profile.load(
 	store: Store,
 	key: string,
@@ -165,10 +151,8 @@ function Profile.removeKey(store: Store, key: string)
 	end
 end
 
---[=[
-	Posts a message to the profile under `key` via ProfileStore's cross-server
-	message queue. Delivered to handlers registered with `:setMessageHandler`.
-]=]
+-- Post a message to the profile under `key` via ProfileStore's cross-server
+-- queue. Delivered to handlers registered with :setMessageHandler.
 function Profile.sendMessage(store: Store, key: string, message: any): boolean
 	local realm = realmOf(store)
 	local ok, result = pcall(function()
@@ -204,10 +188,8 @@ function Profile.EndSession(self: Profile)
 	self._profile:EndSession()
 end
 
---[=[
-	Registers a ProfileStore message handler. `fn(message, processed)` is
-	called for each queued/incoming message; call `processed()` to consume it.
-]=]
+-- Register a ProfileStore message handler. fn(message, processed) runs for
+-- each queued/incoming message; call processed() to consume it.
 function Profile.setMessageHandler(self: Profile, fn: (message: any, processed: () -> ()) -> ())
 	if self._isView or not self._profile then
 		return

@@ -1,5 +1,5 @@
 --!strict
---[=[ @module Signal ]=]
+-- Minimal signal class: connect / once / fire / wait, handlers run via task.spawn.
 
 local Signal = {}
 Signal.__index = Signal

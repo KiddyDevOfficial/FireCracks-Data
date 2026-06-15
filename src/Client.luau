@@ -1,13 +1,11 @@
 --!strict
 --[=[
-	@module Data.Client
-	Client-side singleton. Subscribes to the framework's replication
-	`RemoteEvent`, applies inbound `Init` / `Set` / `ArrayInsert` /
-	`ArrayRemove` actions to a local `Data` mirror, and exposes the
-	same reactive read / signal API as the server.
+	Client-side singleton. Subscribes to the replication RemoteEvent, applies
+	inbound Init / Set / ArrayInsert / ArrayRemove actions to a local Data
+	mirror, and exposes the same reactive read/signal API as the server.
 
-	`init` yields until the server replies with the initial snapshot,
-	which is why the framework adapter runs it in `Start`.
+	init yields until the server sends the first snapshot, which is why the
+	adapter runs it in Start.
 ]=]
 
 local RunService = game:GetService("RunService")
@@ -57,14 +55,10 @@ local function applyAction(self: any, action: number, ...: any)
 	end
 end
 
---[=[
-	Connects replication listeners. Non-yielding: the remotes are resolved
-	in a background thread (`Networking.buildClient` waits on `WaitForChild`)
-	so this is safe to call from `DataController:Init`, which must not yield.
-	Calling it early ensures an `Init` event fired while the server was
-	booting is not missed; any gap is covered by the `Fetch` fallback in
-	`waitForData`.
-]=]
+-- Connect the replication listeners. Non-yielding - the remotes resolve in a
+-- background thread, so it's safe from DataController:Init (which must not
+-- yield). Binding early means an Init fired during server boot isn't missed;
+-- any gap is covered by the Fetch fallback in waitForData.
 function Client.bind(self: any)
 	if self._bound then
 		return
@@ -99,11 +93,9 @@ local function tryFetchSnapshot(self: any): boolean
 	return false
 end
 
---[=[
-	Yields until the initial snapshot is available. Safe to call more than
-	once. Pulls via `Fetch` when the server already sent `Init` before this
-	client subscribed (normal in Studio / server-first boot order).
-]=]
+-- Yield until the first snapshot is available. Safe to call more than once.
+-- Pulls via Fetch when the server sent Init before this client subscribed
+-- (normal in Studio / server-first boot order).
 function Client.init(self: any)
 	if self._initialized then
 		return self:waitForData()

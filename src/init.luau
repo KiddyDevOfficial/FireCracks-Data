@@ -1,20 +1,15 @@
 --!strict
 --[=[
-	@module FireCrackData
-	**FireCrack's Data** - a standalone, persistent, auto-replicated player
-	data system for Roblox / Luau, extracted from Goling's Framework.
+	FireCrack's Data - standalone persistent, auto-replicated player data
+	for Roblox / Luau, extracted from Goling's Framework.
 
-	A per-player reactive `Data` tree (path reads/writes + change signals)
-	with a single replication `RemoteEvent` / `RemoteFunction` under
-	`ReplicatedStorage/_FireCrackData`. Persistence is backed by a vendored
-	[MadStudioRoblox/ProfileStore](https://github.com/MadStudioRoblox/ProfileStore)
-	(session locking, periodic auto-save, template reconciliation, the
-	`BindToClose` flush, and a cross-server message queue). No Wally
-	dependencies - everything (including `Signal`) is bundled in-tree.
+	A per-player reactive Data tree (path reads/writes + change signals)
+	replicated over a single RemoteEvent/RemoteFunction. Persistence rides on
+	a vendored ProfileStore: session locking, auto-save, template reconcile,
+	the BindToClose flush, and a cross-server message queue. No Wally deps -
+	everything, Signal included, is bundled in-tree.
 
-	Two ways to use it:
-
-	1. Ergonomic factories (recommended):
+	Two ways in. Ergonomic factories (recommended):
 	```lua
 	local FireCrackData = require(ReplicatedStorage.FireCrackData)
 	local DataTemplate = require(ReplicatedStorage.Shared.DataTemplate)
@@ -30,18 +25,13 @@
 	-- Client
 	local DataController = FireCrackData.CreateDataController({ Template = DataTemplate })
 	DataController:Init()
-	DataController:Start()          -- yields until first snapshot
+	DataController:Start() -- yields until the first snapshot
 	print(DataController:Get("currency"))
 	```
 
-	2. Raw `{ server, client }` API (camelCase), for advanced use:
-	```lua
-	FireCrackData.server:init({ template = DataTemplate })
-	FireCrackData.server:get(player, "currency")
-	FireCrackData.client:init()
-	FireCrackData.client:getChangedSignal({ "settings", "musicVolume" })
-	    :connect(function(volume) ... end)
-	```
+	Or the raw { server, client } API (camelCase) for advanced use:
+	`FireCrackData.server:init({ template = DataTemplate })`,
+	`FireCrackData.client:getChangedSignal(path):connect(...)`.
 ]=]
 
 local Server = require(script.Server)

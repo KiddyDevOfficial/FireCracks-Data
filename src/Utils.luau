@@ -1,10 +1,8 @@
 --!strict
 --[=[
-	@module Data.Utils
-	Wire-protocol enums and small shared helpers used by both `Server` and
-	`Client`. The numeric `Action` values are what travel over the
-	replication `RemoteEvent`, so they MUST stay in sync between the two
-	sides - never reorder them.
+	Wire-protocol enums shared by Server and Client. The numeric Action values
+	travel over the replication RemoteEvent, so both sides must agree - never
+	reorder them.
 ]=]
 
 local Utils = {}

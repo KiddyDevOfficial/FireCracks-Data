@@ -1,24 +1,17 @@
 --!strict
 --[=[
-	@module Adapter
-	Ergonomic factories that wrap the raw `{ server, client }` Data package
-	into ready-to-use objects with PascalCase methods and lifecycle hooks.
+	Ergonomic factories that wrap the raw { server, client } package into
+	ready-to-use objects with PascalCase methods and lifecycle hooks.
 
-	  * `CreateDataService(options)`    - server object. Call `:Init()` once
-	    on the server (boots `server:init(...)`), then use `:Get` / `:Set` /
-	    `:Update` / change signals.
-	  * `CreateDataController(options)` - client object. Call `:Init()` then
-	    `:Start()` on the client (`:Start` yields until the server pushes the
-	    first snapshot).
+		CreateDataService(options)    - server object. :Init() once, then use
+		                                :Get / :Set / :Update / signals.
+		CreateDataController(options) - client object. :Init() then :Start()
+		                                (:Start yields for the first snapshot).
 
-	Unlike the framework this was extracted from, these factories have **no
-	loader dependency** - the returned tables are plain objects you drive
-	yourself (or register with any loader). `Name` / `Dependencies` are kept
-	on the table purely as metadata for loaders that look for them.
-
-	`CreateDataService<T>` / `CreateDataController<T>` take a template type
-	`T` (usually `DataTemplate.DataTemplate`) so `:Get` / `:Update` path
-	arguments autocomplete from your schema.
+	No loader dependency - the returned tables are plain objects you drive
+	yourself. Name / Dependencies stay on the table only as metadata for
+	loaders that look for them. The template type T (usually
+	DataTemplate.DataTemplate) lets :Get / :Update paths autocomplete.
 ]=]
 
 local RunService = game:GetService("RunService")
@@ -145,8 +138,8 @@ function Adapter.CreateService<T, TPath, TArrayPath>(options: ServerOptions<T>):
 	assert(type(options) == "table", "CreateDataService: options table is required")
 	assert(type(options.Template) == "table", "CreateDataService: `Template` (table) is required")
 
-	-- Plain object (no loader identity stamping); `any` view so the method
-	-- definitions and private `_server` field stay strict-clean.
+	-- Plain object, no loader identity stamping. `any` view so the methods
+	-- and the private _server field stay strict-clean.
 	local def: any = {
 		Name = options.Name or "DataService",
 		Dependencies = options.Dependencies or {},

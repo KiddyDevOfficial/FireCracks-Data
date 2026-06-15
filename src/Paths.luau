@@ -1,12 +1,5 @@
 --!strict
---[=[
-	@module Data.Paths
-	Runtime helpers and broad fallback types for the data path API.
-
-	Luau does not support deriving nested tuple-path unions from arbitrary table
-	types in regular type aliases. Game-specific path autocomplete should come
-	from the schema module itself, e.g. `Shared.DataTemplate.Path`.
-]=]
+-- Runtime helpers and fallback types for the data path API.
 
 local Paths = {}
 

@@ -1,16 +1,11 @@
 --!strict
 --[=[
-	@module Data.Server
-	Server-side singleton that pairs every `Player` with a `Profile`
-	(persistence) and a `Data` (reactive tree), and replicates mutations
-	back to the owning client over a single RemoteEvent.
+	Server-side singleton. Pairs every Player with a Profile (persistence)
+	and a Data tree (reactive state), and replicates mutations back to the
+	owning client over a single RemoteEvent.
 
-	Mirrors the public surface of `leifstout/dataservice`'s server module
-	(`:init`, `:get`, `:set`, `:update`, `:arrayInsert`, `:arrayRemove`,
-	`:waitForData`, ...) so the framework adapter is a thin pass-through.
-
-	Method names are intentionally camelCase to match the adapter's
-	`self._server:<method>` call sites.
+	Methods are camelCase to match the adapter's `self._server:<method>`
+	call sites; the adapter is a thin PascalCase pass-through over this.
 ]=]
 
 local Players = game:GetService("Players")
@@ -63,10 +58,9 @@ local function keyForUserId(self: any, userId: number | string): string
 	return prefix .. tostring(userId)
 end
 
--- Fan a ProfileStore message out to the matching `addGlobalCallback` handlers.
--- Messages are tagged `{ key = <callbackKey>, data = <payload> }` by
--- `sendGlobalMessage`. The message is consumed (dropped from the queue) once
--- at least one handler returns `true`.
+-- Fan a ProfileStore message out to its addGlobalCallback handlers. Messages
+-- are tagged { key, data } by sendGlobalMessage; the message is consumed
+-- (dropped from the queue) once a handler returns true.
 local function dispatchGlobalMessage(self: any, player: Player, message: any, processed: () -> ())
 	if type(message) ~= "table" or type(message.key) ~= "string" then
 		processed()
@@ -183,11 +177,9 @@ local function detachPlayer(self: any, player: Player)
 	end
 end
 
---[=[
-	One-shot bootstrap. Opens the DataStore (or its mock equivalent),
-	stands up the network plumbing, and binds to `PlayerAdded` /
-	`PlayerRemoving` plus a `BindToClose` flush. Safe to call exactly once.
-]=]
+-- One-shot bootstrap: open the store (or its mock), stand up the network
+-- plumbing, and bind PlayerAdded / PlayerRemoving plus a BindToClose flush.
+-- Call exactly once.
 function Server.init(self: any, options: Options)
 	assert(RunService:IsServer(), "DataService.Server can only be initialised on the server")
 	assert(not self._initialized, "DataService.Server: already initialised")
@@ -232,11 +224,8 @@ function Server.init(self: any, options: Options)
 	end)
 end
 
---[=[
-	Overridable hook called immediately after a player's profile loads but
-	before the initial snapshot is sent to their client. Set this *before*
-	`:init` (or just override `Server.onPlayerInit` directly).
-]=]
+-- Overridable hook: runs right after a player's profile loads, before the
+-- initial snapshot goes out. Set it before :init.
 function Server.onPlayerInit(_self: any, _player: Player, _data: any) end
 
 function Server.hasProfile(self: any, player: Player): boolean
@@ -355,13 +344,9 @@ end
 
 -- ── Cross-server messaging (backed by ProfileStore's message queue) ─────────
 
---[=[
-	Registers a handler for global messages sent to a player's profile under
-	`key`. The handler should return `true` once it has processed the message
-	so ProfileStore drops it from the queue. Handlers fire for messages that
-	arrive while the player is in this server as well as queued messages that
-	were posted while they were offline (delivered on next session).
-]=]
+-- Register a handler for global messages sent to a player's profile under
+-- `key`. Return true once handled so ProfileStore drops it from the queue.
+-- Fires for live messages and ones queued while the player was offline.
 function Server.addGlobalCallback(self: any, key: string, callback: GlobalCallback)
 	assert(type(key) == "string", "DataService.Server.addGlobalCallback: key must be a string")
 	assert(type(callback) == "function", "DataService.Server.addGlobalCallback: callback must be a function")
@@ -373,11 +358,8 @@ function Server.addGlobalCallback(self: any, key: string, callback: GlobalCallba
 	table.insert(list, callback)
 end
 
---[=[
-	Posts a global message to the profile owned by `userId`, regardless of
-	which server (if any) currently has it loaded. Returns whether the message
-	was queued successfully.
-]=]
+-- Post a global message to userId's profile, whatever server (if any) has it
+-- loaded. Returns whether it queued successfully.
 function Server.sendGlobalMessage(self: any, key: string, userId: number | string, data: { any }): boolean
 	return Profile.sendMessage(self.store, keyForUserId(self, userId), { key = key, data = data })
 end
