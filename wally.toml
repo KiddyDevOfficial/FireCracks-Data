@@ -1,0 +1,11 @@
+[package]
+name = "firecrack/data"
+version = "0.1.0"
+description = "FireCrack's Data — standalone persistent, auto-replicated player data for Roblox / Luau (ProfileStore-backed)"
+license = "MIT"
+authors = ["FireCrack"]
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+include = ["src/**", "README.md", "LICENSE", "wally.toml", "default.project.json"]
+
+[dependencies]

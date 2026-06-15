@@ -1,0 +1,5 @@
+# Toolchain managed by Aftman — https://github.com/LPGhatguy/aftman
+[tools]
+rojo = "rojo-rbx/rojo@7.7.0-rc.1"
+wally = "UpliftGames/wally@0.3.2"
+luau-lsp = "JohnnyMorganz/luau-lsp@1.47.0"

@@ -1,0 +1,15 @@
+{
+  "name": "FireCrackData",
+  "tree": {
+    "$className": "DataModel",
+
+    "ReplicatedStorage": {
+      "FireCrackData": {
+        "$path": "src"
+      },
+      "Shared": {
+        "$path": "example"
+      }
+    }
+  }
+}
